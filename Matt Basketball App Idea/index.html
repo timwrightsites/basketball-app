@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Basketball Playbook</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+      background: #111318;
+      color: #fff;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── FRAME SYSTEM ── */
+    .frame { display: none; height: 100vh; flex-direction: column; }
+    .frame.active { display: flex; }
+
+    /* ══════════════════════════════════
+       FRAME 1 – Player View
+    ══════════════════════════════════ */
+    .hero-wrapper {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      overflow: hidden;
+      border-radius: 0 0 24px 24px;
+    }
+
+    .hero-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+    }
+
+    /* top bar overlay */
+    .top-bar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px;
+      z-index: 10;
+    }
+
+    .top-bar-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #fff;
+      text-shadow: 0 1px 8px rgba(0,0,0,0.6);
+    }
+
+    .top-bar-badge {
+      background: #E8622A;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    /* court icon – clickable */
+    .court-thumb {
+      position: absolute;
+      bottom: 18px;
+      left: 18px;
+      z-index: 20;
+      width: 96px;
+      height: 96px;
+      background: #E8622A;
+      border-radius: 14px;
+      border: 3px solid rgba(255,255,255,0.25);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.45);
+    }
+
+    .court-thumb:hover {
+      transform: scale(1.06);
+      box-shadow: 0 6px 28px rgba(232,98,42,0.5);
+    }
+
+    .court-thumb:active { transform: scale(0.96); }
+
+    .court-thumb svg { width: 68px; height: 68px; }
+
+    .court-thumb-label {
+      position: absolute;
+      bottom: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.55);
+      white-space: nowrap;
+      letter-spacing: 0.4px;
+    }
+
+    /* ── PLAYS SECTION ── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 20px 14px;
+      flex-shrink: 0;
+    }
+
+    .section-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .section-see-all {
+      font-size: 13px;
+      font-weight: 600;
+      color: #E8622A;
+      cursor: pointer;
+    }
+
+    .plays-scroll {
+      display: flex;
+      gap: 14px;
+      padding: 0 20px 32px;
+      overflow-x: auto;
+      overflow-y: visible;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      flex-shrink: 0;
+    }
+    .plays-scroll::-webkit-scrollbar { display: none; }
+
+    .play-card {
+      flex: 0 0 200px;
+      height: 145px;
+      background: #1e2028;
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.18s ease;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .play-card:hover {
+      transform: translateY(-3px);
+      background: #252830;
+    }
+
+    /* watermark diagram */
+    .play-card-bg {
+      position: absolute;
+      top: -8px; right: -8px;
+      width: 130px;
+      height: 130px;
+      opacity: 0.12;
+    }
+
+    .play-card-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #E8622A;
+      margin-bottom: 5px;
+    }
+
+    .play-card-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .play-card-desc {
+      font-size: 12px;
+      color: rgba(255,255,255,0.45);
+      line-height: 1.4;
+    }
+
+    /* ══════════════════════════════════
+       FRAME 2 – Court Detail View
+    ══════════════════════════════════ */
+    #frame2 { background: #E8622A; }
+
+    .f2-top {
+      display: flex;
+      align-items: center;
+      padding: 18px 22px 14px;
+      gap: 12px;
+    }
+
+    .back-btn {
+      width: 38px; height: 38px;
+      background: rgba(0,0,0,0.15);
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+
+    .back-btn:hover { background: rgba(0,0,0,0.28); }
+
+    .f2-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.2px;
+    }
+
+    .f2-body {
+      display: flex;
+      gap: 18px;
+      padding: 0 18px 18px;
+      flex: 1;
+    }
+
+    /* left panel */
+    .f2-left {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 200px;
+      flex-shrink: 0;
+    }
+
+    .legend-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.6);
+      margin-bottom: 2px;
+    }
+
+    .action-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255,255,255,0.92);
+      color: #1a1a1a;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.12s;
+      width: 100%;
+      text-align: left;
+    }
+
+    .action-btn:hover { background: #fff; transform: translateX(3px); }
+
+    .action-btn svg {
+      width: 18px; height: 18px;
+      flex-shrink: 0;
+      color: #E8622A;
+    }
+
+    .f2-thumb {
+      margin-top: auto;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.2);
+      cursor: pointer;
+    }
+
+    .f2-thumb img {
+      width: 100%;
+      display: block;
+      transition: transform 0.2s;
+    }
+
+    .f2-thumb:hover img { transform: scale(1.03); }
+
+    .f2-thumb-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.55);
+      text-align: center;
+      margin-top: 6px;
+      letter-spacing: 0.3px;
+    }
+
+    /* right – big court */
+    .court-panel {
+      flex: 1;
+      background: #D4782A;
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid rgba(255,255,255,0.15);
+    }
+
+    .court-panel svg {
+      width: 100%;
+      height: auto;
+      max-height: 56vh;
+    }
+
+    /* bottom plays same as frame 1 */
+    #frame2 .section-header { padding-top: 16px; }
+
+    #frame2 .play-card {
+      background: rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    #frame2 .play-card:hover { background: rgba(0,0,0,0.35); }
+
+    /* ── ACTION BUTTON ACTIVE STATE ── */
+    .action-btn.active {
+      background: #E8622A;
+      color: #fff;
+      box-shadow: 0 0 0 3px rgba(232,98,42,0.4);
+    }
+    .action-btn.active svg { color: #fff; }
+
+    /* ── COURT CANVAS WRAPPER ── */
+    .court-panel {
+      position: relative;
+    }
+
+    .court-canvas-wrap {
+      position: relative;
+      display: inline-block;
+      width: 100%;
+      max-height: 56vh;
+    }
+
+    .court-canvas-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 56vh;
+    }
+
+    #drawCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Player tokens */
+    .player-token {
+      position: absolute;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #e63946;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      user-select: none;
+      border: 2px solid rgba(255,255,255,0.7);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      z-index: 10;
+      transition: box-shadow 0.12s;
+    }
+    .player-token:active { cursor: grabbing; box-shadow: 0 4px 16px rgba(0,0,0,0.6); }
+
+    /* Canvas controls */
+    .canvas-controls {
+      display: flex;
+      gap: 8px;
+      padding: 8px 0 0;
+      justify-content: center;
+    }
+
+    .canvas-ctrl-btn {
+      background: rgba(0,0,0,0.25);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .canvas-ctrl-btn:hover { background: rgba(0,0,0,0.45); }
+
+    /* Simulate button — stands out */
+    .canvas-ctrl-btn.simulate {
+      background: #1a6b3c;
+      border-color: rgba(255,255,255,0.35);
+      letter-spacing: 0.3px;
+    }
+    .canvas-ctrl-btn.simulate:hover { background: #22884d; }
+
+    /* ── UNITY WEBGL CONTAINER ── */
+    #unityContainer {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+    #unityContainer.visible { display: block; }
+
+    #unityCanvas {
+      width: 100%;
+      height: 100%;
+      background: #1a1a2e;
+    }
+
+    #unityLoading {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(26,26,46,0.95);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      gap: 12px;
+      z-index: 5;
+    }
+
+    .unity-progress-bar {
+      width: 200px;
+      height: 6px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .unity-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #E8622A;
+      border-radius: 3px;
+      transition: width 0.2s;
+    }
+
+    .view-toggle-bar {
+      display: flex;
+      gap: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.2);
+      align-self: flex-start;
+      margin-bottom: 4px;
+    }
+    .view-toggle-btn {
+      background: rgba(0,0,0,0.2);
+      color: rgba(255,255,255,0.6);
+      border: none;
+      padding: 6px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .view-toggle-btn.active {
+      background: rgba(0,0,0,0.5);
+      color: #fff;
+    }
+    .view-toggle-btn:hover { color: #fff; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 640px) {
+      .f2-body { flex-direction: column; }
+      .f2-left { width: 100%; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+      .action-btn { width: auto; flex: 1; }
+      .f2-thumb { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════
+     FRAME 1
+══════════════════════════════════ -->
+<div id="frame1" class="frame active">
+
+  <!-- HERO IMAGE -->
+  <div class="hero-wrapper">
+    <img src="court-hero.png" alt="Game footage" class="hero-img" />
+
+    <div class="top-bar">
+      <span class="top-bar-title">Playbook</span>
+      <span class="top-bar-badge">LIVE</span>
+    </div>
+
+    <!-- Clickable court thumbnail → Frame 2 -->
+    <div class="court-thumb" onclick="goTo('frame2')" title="Open Court Diagram">
+      <!-- Mini court SVG icon -->
+      <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6" width="88" height="88" rx="5" stroke="white" stroke-width="3.5"/>
+        <!-- half court line -->
+        <line x1="6" y1="50" x2="94" y2="50" stroke="white" stroke-width="2.5"/>
+        <!-- paint top -->
+        <rect x="30" y="6" width="40" height="28" stroke="white" stroke-width="2.5"/>
+        <!-- restricted area arc -->
+        <path d="M38 34 Q50 42 62 34" stroke="white" stroke-width="2" stroke-dasharray="3 2"/>
+        <!-- backboard -->
+        <rect x="40" y="8" width="20" height="4" rx="1" stroke="white" stroke-width="2"/>
+        <!-- rim -->
+        <circle cx="50" cy="14" r="4" stroke="white" stroke-width="2"/>
+        <!-- 3pt arc top half -->
+        <path d="M10 50 Q50 10 90 50" stroke="white" stroke-width="2.5" stroke-dasharray="5 3"/>
+        <!-- center circle -->
+        <circle cx="50" cy="50" r="10" stroke="white" stroke-width="2"/>
+        <!-- paint bottom half -->
+        <rect x="30" y="66" width="40" height="28" stroke="white" stroke-width="2.5"/>
+        <!-- rim bottom -->
+        <circle cx="50" cy="86" r="4" stroke="white" stroke-width="2"/>
+        <rect x="40" y="88" width="20" height="4" rx="1" stroke="white" stroke-width="2"/>
+      </svg>
+      <span class="court-thumb-label">Court View</span>
+    </div>
+  </div>
+
+  <!-- PLAYS -->
+  <div class="section-header">
+    <span class="section-title">Offensive Plays</span>
+    <span class="section-see-all">See All</span>
+  </div>
+
+  <div class="plays-scroll">
+
+    <div class="play-card">
+      <svg class="play-card-bg" viewBox="0 0 120 120" fill="none">
+        <text x="10" y="90" font-size="90" fill="white" font-family="sans-serif" font-weight="700">×5</text>
+        <path d="M60 20 Q80 50 60 80" stroke="white" stroke-width="3"/>
+        <circle cx="40" cy="60" r="6" fill="white"/>
+      </svg>
+      <span class="play-card-tag">Offense</span>
+      <div class="play-card-name">Pick &amp; Roll</div>
+      <div class="play-card-desc">Ball-handler drives off screener's hip</div>
+    </div>
+
+    <div class="play-card">
+      <svg class="play-card-bg" viewBox="0 0 120 120" fill="none">
+        <text x="10" y="90" font-size="90" fill="white" font-family="sans-serif" font-weight="700">×5</text>
+        <line x1="30" y1="30" x2="90" y2="90" stroke="white" stroke-width="3"/>
+        <circle cx="90" cy="30" r="6" fill="white"/>
+      </svg>
+      <span class="play-card-tag">Offense</span>
+      <div class="play-card-name">Horns Set</div>
+      <div class="play-card-desc">Dual elbow action with weak-side cut</div>
+    </div>
+
+    <div class="play-card">
+      <svg class="play-card-bg" viewBox="0 0 120 120" fill="none">
+        <text x="10" y="90" font-size="90" fill="white" font-family="sans-serif" font-weight="700">×5</text>
+        <path d="M50 80 L50 30 L80 30" stroke="white" stroke-width="3"/>
+        <circle cx="50" cy="80" r="6" fill="white"/>
+      </svg>
+      <span class="play-card-tag">Offense</span>
+      <div class="play-card-name">Zipper Cut</div>
+      <div class="play-card-desc">Wing sprints baseline to elbow for catch</div>
+    </div>
+
+    <div class="play-card">
+      <svg class="play-card-bg" viewBox="0 0 120 120" fill="none">
+        <text x="10" y="90" font-size="90" fill="white" font-family="sans-serif" font-weight="700">×5</text>
+        <path d="M20 60 Q60 20 100 60" stroke="white" stroke-width="3"/>
+        <circle cx="60" cy="90" r="6" fill="white"/>
+      </svg>
+      <span class="play-card-tag">Offense</span>
+      <div class="play-card-name">Spain Pick</div>
+      <div class="play-card-desc">Back-screen on the roller for open dunk</div>
+    </div>
+
+    <div class="play-card">
+      <svg class="play-card-bg" viewBox="0 0 120 120" fill="none">
+        <text x="10" y="90" font-size="90" fill="white" font-family="sans-serif" font-weight="700">×5</text>
+        <circle cx="60" cy="40" r="8" fill="white"/>
+        <path d="M30 80 L60 50 L90 80" stroke="white" stroke-width="3"/>
+      </svg>
+      <span class="play-card-tag">Offense</span>
+      <div class="play-card-name">Floppy</div>
+      <div class="play-card-desc">Double stagger for the shooter off baseline</div>
+    </div>
+
+    <div class="play-card">
+      <svg class="play-card-bg" viewBox="0 0 120 120" fill="none">
+        <text x="10" y="90" font-size="90" fill="white" font-family="sans-serif" font-weight="700">×5</text>
+        <path d="M80 30 L40 60 L80 90" stroke="white" stroke-width="3"/>
+        <circle cx="80" cy="30" r="6" fill="white"/>
+      </svg>
+      <span class="play-card-tag">Offense</span>
+      <div class="play-card-name">DHO Drive</div>
+      <div class="play-card-desc">Dribble handoff into downhill attack</div>
+    </div>
+
+    <div class="play-card">
+      <svg class="play-card-bg" viewBox="0 0 120 120" fill="none">
+        <text x="10" y="90" font-size="90" fill="white" font-family="sans-serif" font-weight="700">×5</text>
+        <path d="M20 50 L60 20 L100 50 L60 80 Z" stroke="white" stroke-width="3"/>
+        <circle cx="60" cy="50" r="6" fill="white"/>
+      </svg>
+      <span class="play-card-tag">Offense</span>
+      <div class="play-card-name">Hammer</div>
+      <div class="play-card-desc">Corner 3 off weak-side back-screen action</div>
+    </div>
+
+    <div class="play-card">
+      <svg class="play-card-bg" viewBox="0 0 120 120" fill="none">
+        <text x="10" y="90" font-size="90" fill="white" font-family="sans-serif" font-weight="700">×5</text>
+        <path d="M30 40 Q60 70 90 40" stroke="white" stroke-width="3"/>
+        <circle cx="30" cy="80" r="6" fill="white"/>
+        <circle cx="90" cy="80" r="6" fill="white"/>
+      </svg>
+      <span class="play-card-tag">Offense</span>
+      <div class="play-card-name">Iverson Cut</div>
+      <div class="play-card-desc">Guard slices through lane over multiple screens</div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════
+     FRAME 2 – Court Detail
+══════════════════════════════════ -->
+<div id="frame2" class="frame">
+
+  <div class="f2-top">
+    <button class="back-btn" onclick="goTo('frame1')" aria-label="Back">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 18 9 12 15 6"/>
+      </svg>
+    </button>
+    <span class="f2-title">Court Diagram</span>
+  </div>
+
+  <div class="f2-body">
+
+    <!-- LEFT PANEL -->
+    <div class="f2-left">
+      <span class="legend-label">Actions</span>
+
+      <button class="action-btn" data-action="setPick">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3"/>
+          <line x1="3" y1="9" x2="21" y2="9"/>
+          <line x1="9" y1="21" x2="9" y2="9"/>
+        </svg>
+        Set Pick
+      </button>
+
+      <button class="action-btn" data-action="passBall">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/>
+          <line x1="12" y1="3" x2="12" y2="21"/>
+          <path d="M3 12 Q7 8 12 12 Q17 16 21 12"/>
+        </svg>
+        Pass Ball
+      </button>
+
+      <button class="action-btn active" data-action="playerRun">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="20" x2="12" y2="4"/>
+          <polyline points="6 10 12 4 18 10"/>
+        </svg>
+        Player Run
+      </button>
+
+      <button class="action-btn" data-action="shoot">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M12 2v4M12 18v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M2 12h4M18 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+        </svg>
+        Shoot
+      </button>
+
+      <!-- thumbnail back to frame 1 -->
+      <div class="f2-thumb" onclick="goTo('frame1')" title="Back to game view">
+        <img src="court-hero.png" alt="Game view" />
+      </div>
+      <div class="f2-thumb-label">Tap to view game</div>
+    </div>
+
+    <!-- RIGHT – COURT + UNITY PANEL -->
+    <div class="court-panel">
+      <!-- Toggle between Draw / 3D views -->
+      <div class="view-toggle-bar">
+        <button class="view-toggle-btn active" id="toggleDraw" onclick="showView('draw')">Draw</button>
+        <button class="view-toggle-btn" id="toggle3D" onclick="showView('unity')">3D Simulate</button>
+      </div>
+
+      <!-- DRAW VIEW -->
+      <div class="court-canvas-wrap" id="courtWrap">
+        <svg width="318" height="373" viewBox="0 0 318 373" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M284.822 359.578H142.822H0.821777V14.5784H142.822H284.822V359.578Z" stroke="white" stroke-miterlimit="10"/>
+          <path d="M0.5 14.2296V359.128" stroke="white" stroke-miterlimit="10"/>
+          <path d="M0.5 229.706C24.4647 229.706 43.892 210.291 43.892 186.34C43.892 162.389 24.4647 142.974 0.5 142.974" stroke="white" stroke-miterlimit="10"/>
+          <path d="M285.26 318.472H236.444C167.966 318.472 113.048 259.521 113.048 187.695C113.048 115.87 168.644 56.9183 236.444 56.9183H285.26" stroke="white" stroke-miterlimit="10"/>
+          <path d="M285.26 143.651H156.44C132.032 143.651 113.048 163.302 113.048 187.018C113.048 210.734 132.71 230.384 156.44 230.384H285.26" stroke="white" stroke-miterlimit="10"/>
+          <path d="M153.728 142.974C155.762 142.974 157.118 142.974 159.152 142.974" stroke="white" stroke-miterlimit="10"/>
+          <path d="M168.644 144.329C186.272 149.75 199.154 165.334 199.832 184.307C200.51 205.313 186.95 222.93 167.966 228.351" stroke="white" stroke-miterlimit="10" stroke-dasharray="1.45 1.45"/>
+          <path d="M163.22 229.706C161.864 229.706 159.83 230.384 158.474 230.384" stroke="white" stroke-miterlimit="10"/>
+          <path d="M230.342 231.062V237.16" stroke="white" stroke-miterlimit="10"/>
+          <path d="M209.324 231.062V237.16" stroke="white" stroke-width="0.5" stroke-miterlimit="10"/>
+          <path d="M188.984 231.062V237.16" stroke="white" stroke-width="0.5" stroke-miterlimit="10"/>
+          <path d="M165.932 231.062V237.16" stroke="white" stroke-width="0.5" stroke-miterlimit="10"/>
+          <path d="M231.02 136.875V143.651" stroke="white" stroke-miterlimit="10"/>
+          <path d="M210.002 136.875V143.651" stroke="white" stroke-width="0.5" stroke-miterlimit="10"/>
+          <path d="M188.984 136.875V143.651" stroke="white" stroke-width="0.5" stroke-miterlimit="10"/>
+          <path d="M166.61 136.875V143.651" stroke="white" stroke-width="0.5" stroke-miterlimit="10"/>
+          <path d="M156.44 143.651V231.062" stroke="white" stroke-miterlimit="10"/>
+          <path d="M91.3516 344.898V372.68" stroke="white" stroke-width="0.5" stroke-miterlimit="10"/>
+          <path d="M91.3516 0V27.7816" stroke="white" stroke-width="0.5" stroke-miterlimit="10"/>
+          <path d="M302.21 212.766H311.024C315.092 212.766 317.804 210.056 317.804 205.99V167.367C317.804 163.302 315.092 160.591 311.024 160.591H302.21C298.142 160.591 295.43 163.302 295.43 167.367V205.99C295.43 209.378 298.142 212.766 302.21 212.766Z" fill="white"/>
+          <path d="M270.344 160.591V212.766" stroke="white" stroke-width="0.75" stroke-miterlimit="10" stroke-linecap="round"/>
+          <path d="M254.072 197.182C260.063 197.182 264.92 192.328 264.92 186.34C264.92 180.352 260.063 175.498 254.072 175.498C248.08 175.498 243.224 180.352 243.224 186.34C243.224 192.328 248.08 197.182 254.072 197.182Z" stroke="white" stroke-width="0.5" stroke-miterlimit="10" stroke-linecap="round"/>
+          <path d="M263.564 186.34H270.344" stroke="white" stroke-miterlimit="10"/>
+          <path d="M292.04 186.34H298.82" stroke="white" stroke-width="2" stroke-miterlimit="10"/>
+          <path d="M295.43 186.34L270.344 168.045" stroke="white" stroke-miterlimit="10"/>
+          <path d="M295.43 187.018L270.344 205.99" stroke="white" stroke-miterlimit="10"/>
+        </svg>
+        <canvas id="drawCanvas"></canvas>
+        <!-- Player tokens 1-5 -->
+        <div class="player-token" data-player="1" style="left:45%;top:75%;">1</div>
+        <div class="player-token" data-player="2" style="left:15%;top:55%;">2</div>
+        <div class="player-token" data-player="3" style="left:75%;top:55%;">3</div>
+        <div class="player-token" data-player="4" style="left:25%;top:35%;">4</div>
+        <div class="player-token" data-player="5" style="left:65%;top:35%;">5</div>
+      </div>
+      <div class="canvas-controls" id="drawControls">
+        <button class="canvas-ctrl-btn" id="btnUndo">Undo</button>
+        <button class="canvas-ctrl-btn" id="btnClear">Clear</button>
+        <button class="canvas-ctrl-btn" id="btnExport">Export JSON</button>
+        <button class="canvas-ctrl-btn simulate" id="btnSimulate">Simulate</button>
+      </div>
+
+      <!-- UNITY 3D VIEW -->
+      <div id="unityContainer">
+        <div id="unityLoading">
+          <span>Loading 3D Court...</span>
+          <div class="unity-progress-bar"><div class="unity-progress-fill" id="unityProgressFill"></div></div>
+        </div>
+        <canvas id="unityCanvas"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PLAYS -->
+  <div class="section-header">
+    <span class="section-title" style="color:#fff;">Offensive Plays</span>
+    <span class="section-see-all">See All</span>
+  </div>
+
+  <div class="plays-scroll">
+
+    <div class="play-card">
+      <svg class="play-card-bg" viewBox="0 0 120 120" fill="none">
+        <text x="10" y="90" font-size="90" fill="white" font-family="sans-serif" font-weight="700">×5</text>
+      </svg>
+      <span class="play-card-tag">Offense</span>
+      <div class="play-card-name">Pick &amp; Roll</div>
+      <div class="play-card-desc">Ball-handler drives off screener's hip</div>
+    </div>
+
+    <div class="play-card">
+      <svg class="play-card-bg" viewBox="0 0 120 120" fill="none">
+        <text x="10" y="90" font-size="90" fill="white" font-family="sans-serif" font-weight="700">×5</text>
+      </svg>
+      <span class="play-card-tag">Offense</span>
+      <div class="play-card-name">Horns Set</div>
+      <div class="play-card-desc">Dual elbow action with weak-side cut</div>
+    </div>
+
+    <div class="play-card">
+      <svg class="play-card-bg" viewBox="0 0 120 120" fill="none">
+        <text x="10" y="90" font-size="90" fill="white" font-family="sans-serif" font-weight="700">×5</text>
+      </svg>
+      <span class="play-card-tag">Offense</span>
+      <div class="play-card-name">Zipper Cut</div>
+      <div class="play-card-desc">Wing sprints baseline to elbow for catch</div>
+    </div>
+
+    <div class="play-card">
+      <svg class="play-card-bg" viewBox="0 0 120 120" fill="none">
+        <text x="10" y="90" font-size="90" fill="white" font-family="sans-serif" font-weight="700">×5</text>
+      </svg>
+      <span class="play-card-tag">Offense</span>
+      <div class="play-card-name">Spain Pick</div>
+      <div class="play-card-desc">Back-screen on the roller for open dunk</div>
+    </div>
+
+    <div class="play-card">
+      <svg class="play-card-bg" viewBox="0 0 120 120" fill="none">
+        <text x="10" y="90" font-size="90" fill="white" font-family="sans-serif" font-weight="700">×5</text>
+      </svg>
+      <span class="play-card-tag">Offense</span>
+      <div class="play-card-name">Hammer</div>
+      <div class="play-card-desc">Corner 3 off weak-side back-screen action</div>
+    </div>
+
+    <div class="play-card">
+      <svg class="play-card-bg" viewBox="0 0 120 120" fill="none">
+        <text x="10" y="90" font-size="90" fill="white" font-family="sans-serif" font-weight="700">×5</text>
+      </svg>
+      <span class="play-card-tag">Offense</span>
+      <div class="play-card-name">DHO Drive</div>
+      <div class="play-card-desc">Dribble handoff into downhill attack</div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ── APP JS ── -->
+<script>
+  /* ── Navigation ── */
+  function goTo(frameId) {
+    document.querySelectorAll('.frame').forEach(f => f.classList.remove('active'));
+    document.getElementById(frameId).classList.add('active');
+    window.scrollTo(0, 0);
+    if (frameId === 'frame2') resizeCanvas();
+  }
+
+  /* ══════════════════════════════════
+     DRAWING SYSTEM
+  ══════════════════════════════════ */
+  const canvas = document.getElementById('drawCanvas');
+  const ctx = canvas.getContext('2d');
+  const wrap = document.getElementById('courtWrap');
+
+  let lines = [];
+  let currentAction = 'playerRun';
+  let isDrawing = false;
+  let startX = 0, startY = 0, curX = 0, curY = 0;
+
+  /* ── Canvas sizing ── */
+  function resizeCanvas() {
+    const rect = wrap.getBoundingClientRect();
+    canvas.width = rect.width;
+    canvas.height = rect.height;
+    redraw();
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  /* ── Action button selection ── */
+  document.querySelectorAll('.action-btn[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.action-btn[data-action]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentAction = btn.dataset.action;
+    });
+  });
+
+  /* ── Drawing helpers ── */
+  function getCanvasPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  }
+
+  function drawArrowhead(ctx, fromX, fromY, toX, toY, size) {
+    const angle = Math.atan2(toY - fromY, toX - fromX);
+    ctx.beginPath();
+    ctx.moveTo(toX, toY);
+    ctx.lineTo(toX - size * Math.cos(angle - Math.PI / 6), toY - size * Math.sin(angle - Math.PI / 6));
+    ctx.moveTo(toX, toY);
+    ctx.lineTo(toX - size * Math.cos(angle + Math.PI / 6), toY - size * Math.sin(angle + Math.PI / 6));
+    ctx.stroke();
+  }
+
+  function drawDoubleArrowhead(ctx, fromX, fromY, toX, toY, size) {
+    const angle = Math.atan2(toY - fromY, toX - fromX);
+    // First arrowhead at tip
+    ctx.beginPath();
+    ctx.moveTo(toX, toY);
+    ctx.lineTo(toX - size * Math.cos(angle - Math.PI / 6), toY - size * Math.sin(angle - Math.PI / 6));
+    ctx.moveTo(toX, toY);
+    ctx.lineTo(toX - size * Math.cos(angle + Math.PI / 6), toY - size * Math.sin(angle + Math.PI / 6));
+    ctx.stroke();
+    // Second arrowhead offset back
+    const off = size * 0.7;
+    const bx = toX - off * Math.cos(angle);
+    const by = toY - off * Math.sin(angle);
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx - size * Math.cos(angle - Math.PI / 6), by - size * Math.sin(angle - Math.PI / 6));
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx - size * Math.cos(angle + Math.PI / 6), by - size * Math.sin(angle + Math.PI / 6));
+    ctx.stroke();
+  }
+
+  function drawPickBar(ctx, fromX, fromY, toX, toY, barLen) {
+    const angle = Math.atan2(toY - fromY, toX - fromX);
+    const perpAngle = angle + Math.PI / 2;
+    const half = barLen / 2;
+    ctx.beginPath();
+    ctx.moveTo(toX - half * Math.cos(perpAngle), toY - half * Math.sin(perpAngle));
+    ctx.lineTo(toX + half * Math.cos(perpAngle), toY + half * Math.sin(perpAngle));
+    ctx.stroke();
+  }
+
+  function drawLine(ctx, line, sx, sy, ex, ey) {
+    const action = line.actionType;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (action === 'playerRun') {
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      drawArrowhead(ctx, sx, sy, ex, ey, 12);
+    } else if (action === 'passBall') {
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 4]);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      drawArrowhead(ctx, sx, sy, ex, ey, 12);
+    } else if (action === 'setPick') {
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      drawPickBar(ctx, sx, sy, ex, ey, 20);
+    } else if (action === 'shoot') {
+      ctx.strokeStyle = '#FFD700';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      drawDoubleArrowhead(ctx, sx, sy, ex, ey, 12);
+    }
+    ctx.restore();
+  }
+
+  function redraw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    lines.forEach(line => {
+      drawLine(ctx, line, line.startX, line.startY, line.endX, line.endY);
+    });
+  }
+
+  /* ── Mouse / Touch events ── */
+  function onDown(e) {
+    e.preventDefault();
+    // Ignore if on a player token
+    if (e.target.classList.contains('player-token')) return;
+    const pos = getCanvasPos(e);
+    isDrawing = true;
+    startX = pos.x;
+    startY = pos.y;
+    curX = pos.x;
+    curY = pos.y;
+  }
+
+  function onMove(e) {
+    if (!isDrawing) return;
+    e.preventDefault();
+    const pos = getCanvasPos(e);
+    curX = pos.x;
+    curY = pos.y;
+    // Redraw all + live preview
+    redraw();
+    drawLine(ctx,
+      { actionType: currentAction },
+      startX, startY, curX, curY
+    );
+  }
+
+  function onUp(e) {
+    if (!isDrawing) return;
+    isDrawing = false;
+    // Only save if line has some length
+    const dist = Math.hypot(curX - startX, curY - startY);
+    if (dist < 5) { redraw(); return; }
+    lines.push({
+      startX, startY,
+      endX: curX, endY: curY,
+      actionType: currentAction,
+      timestamp: Date.now()
+    });
+    redraw();
+  }
+
+  canvas.addEventListener('mousedown', onDown);
+  canvas.addEventListener('mousemove', onMove);
+  canvas.addEventListener('mouseup', onUp);
+  canvas.addEventListener('mouseleave', onUp);
+  canvas.addEventListener('touchstart', onDown, { passive: false });
+  canvas.addEventListener('touchmove', onMove, { passive: false });
+  canvas.addEventListener('touchend', onUp);
+
+  /* ── Player token dragging ── */
+  (function initTokenDrag() {
+    let dragToken = null, offsetX = 0, offsetY = 0;
+
+    function tDown(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      dragToken = e.target.closest('.player-token');
+      if (!dragToken) return;
+      const rect = wrap.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const tokenRect = dragToken.getBoundingClientRect();
+      offsetX = clientX - tokenRect.left;
+      offsetY = clientY - tokenRect.top;
+    }
+
+    function tMove(e) {
+      if (!dragToken) return;
+      e.preventDefault();
+      const rect = wrap.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      let x = clientX - rect.left - offsetX;
+      let y = clientY - rect.top - offsetY;
+      // Clamp inside court
+      x = Math.max(0, Math.min(rect.width - 36, x));
+      y = Math.max(0, Math.min(rect.height - 36, y));
+      dragToken.style.left = (x / rect.width * 100) + '%';
+      dragToken.style.top = (y / rect.height * 100) + '%';
+    }
+
+    function tUp() { dragToken = null; }
+
+    document.querySelectorAll('.player-token').forEach(tok => {
+      tok.addEventListener('mousedown', tDown);
+      tok.addEventListener('touchstart', tDown, { passive: false });
+    });
+    document.addEventListener('mousemove', tMove);
+    document.addEventListener('mouseup', tUp);
+    document.addEventListener('touchmove', tMove, { passive: false });
+    document.addEventListener('touchend', tUp);
+  })();
+
+  /* ── Control buttons ── */
+  document.getElementById('btnUndo').addEventListener('click', () => {
+    lines.pop();
+    redraw();
+  });
+
+  document.getElementById('btnClear').addEventListener('click', () => {
+    lines = [];
+    redraw();
+  });
+
+  document.getElementById('btnExport').addEventListener('click', () => {
+    const w = canvas.width;
+    const h = canvas.height;
+    const tokens = document.querySelectorAll('.player-token');
+    const wrapRect = wrap.getBoundingClientRect();
+
+    // Map action types to export names
+    const typeMap = {
+      playerRun: 'playerRun',
+      passBall: 'passBall',
+      setPick: 'setPick',
+      shoot: 'shoot'
+    };
+
+    // Normalize: 0,0 = bottom-left, 1,1 = top-right
+    function norm(px, py) {
+      return [
+        Math.round((px / w) * 1000) / 1000,
+        Math.round((1 - py / h) * 1000) / 1000
+      ];
+    }
+
+    // Build player positions
+    const players = [];
+    tokens.forEach(tok => {
+      const tRect = tok.getBoundingClientRect();
+      const cx = tRect.left - wrapRect.left + 18; // center
+      const cy = tRect.top - wrapRect.top + 18;
+      const [nx, ny] = norm(cx, cy);
+      players.push({
+        playerId: parseInt(tok.dataset.player),
+        position: [nx, ny]
+      });
+    });
+
+    // Build actions from lines
+    const firstTs = lines.length ? lines[0].timestamp : Date.now();
+    const actions = lines.map((line, i) => {
+      const [sx, sy] = norm(line.startX, line.startY);
+      const [ex, ey] = norm(line.endX, line.endY);
+      const relTime = (line.timestamp - firstTs) / 1000;
+      return {
+        type: typeMap[line.actionType] || line.actionType,
+        startPos: [sx, sy],
+        endPos: [ex, ey],
+        playerId: null,
+        startTime: Math.round(relTime * 100) / 100,
+        duration: 2
+      };
+    });
+
+    const payload = {
+      playName: 'Custom Play',
+      duration: 5,
+      players: players,
+      actions: actions
+    };
+
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'play_export.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  /* ══════════════════════════════════
+     UNITY WEBGL BRIDGE
+  ══════════════════════════════════ */
+
+  /*
+   * SETUP INSTRUCTIONS:
+   * 1. Build your Unity project as WebGL (File → Build Settings → WebGL → Build)
+   * 2. Copy the Build folder output into a "unity-build/" folder next to this HTML file
+   *    Expected files: unity-build/Build/build.loader.js
+   *                    unity-build/Build/build.data
+   *                    unity-build/Build/build.framework.js
+   *                    unity-build/Build/build.wasm
+   * 3. Serve via a local server (python3 -m http.server) — WebGL won't load from file://
+   * 4. Ensure your Unity scene has a GameObject named "PlayReceiver" with the
+   *    PlayReceiver.cs script attached
+   */
+
+  let unityInstance = null;
+  let unityLoaded = false;
+
+  // ── View toggling ──
+  function showView(view) {
+    const drawWrap = document.getElementById('courtWrap');
+    const drawCtrls = document.getElementById('drawControls');
+    const unityCont = document.getElementById('unityContainer');
+    const toggleDraw = document.getElementById('toggleDraw');
+    const toggle3D = document.getElementById('toggle3D');
+
+    if (view === 'draw') {
+      drawWrap.style.display = '';
+      drawCtrls.style.display = '';
+      unityCont.classList.remove('visible');
+      toggleDraw.classList.add('active');
+      toggle3D.classList.remove('active');
+      setTimeout(resizeCanvas, 50);
+    } else {
+      drawWrap.style.display = 'none';
+      drawCtrls.style.display = 'none';
+      unityCont.classList.add('visible');
+      toggleDraw.classList.remove('active');
+      toggle3D.classList.add('active');
+      if (!unityLoaded) loadUnity();
+    }
+  }
+
+  // ── Load Unity WebGL build ──
+  function loadUnity() {
+    const loaderUrl = 'unity-build/Build/build.loader.js';
+    const config = {
+      dataUrl:      'unity-build/Build/build.data',
+      frameworkUrl:  'unity-build/Build/build.framework.js',
+      codeUrl:       'unity-build/Build/build.wasm',
+      streamingAssetsUrl: 'unity-build/StreamingAssets',
+      companyName:   'BasketballPlaybook',
+      productName:   'PlaySimulator',
+      productVersion:'1.0'
+    };
+
+    const progressFill = document.getElementById('unityProgressFill');
+    const loadingOverlay = document.getElementById('unityLoading');
+    const unityCanvas = document.getElementById('unityCanvas');
+
+    const script = document.createElement('script');
+    script.src = loaderUrl;
+    script.onload = () => {
+      createUnityInstance(unityCanvas, config, (progress) => {
+        progressFill.style.width = (progress * 100) + '%';
+      }).then((instance) => {
+        unityInstance = instance;
+        unityLoaded = true;
+        loadingOverlay.style.display = 'none';
+        console.log('[Unity] WebGL instance ready');
+      }).catch((err) => {
+        console.error('[Unity] Failed to load:', err);
+        loadingOverlay.innerHTML = '<span style="color:#ff6b6b;">Failed to load Unity build.<br>Make sure unity-build/ folder exists<br>and you\'re serving via HTTP, not file://</span>';
+      });
+    };
+    script.onerror = () => {
+      loadingOverlay.innerHTML = '<span style="color:#ff6b6b;">Could not find unity-build/Build/build.loader.js<br>Export your Unity project as WebGL first.</span>';
+    };
+    document.body.appendChild(script);
+  }
+
+  // ── Build play JSON (reused from export) ──
+  function buildPlayJSON() {
+    const w = canvas.width;
+    const h = canvas.height;
+    const tokens = document.querySelectorAll('.player-token');
+    const wrapRect = wrap.getBoundingClientRect();
+
+    function norm(px, py) {
+      return [
+        Math.round((px / w) * 1000) / 1000,
+        Math.round((1 - py / h) * 1000) / 1000
+      ];
+    }
+
+    const players = [];
+    tokens.forEach(tok => {
+      const tRect = tok.getBoundingClientRect();
+      const cx = tRect.left - wrapRect.left + 18;
+      const cy = tRect.top - wrapRect.top + 18;
+      const [nx, ny] = norm(cx, cy);
+      players.push({ playerId: parseInt(tok.dataset.player), position: [nx, ny] });
+    });
+
+    const firstTs = lines.length ? lines[0].timestamp : Date.now();
+    const actions = lines.map(line => {
+      const [sx, sy] = norm(line.startX, line.startY);
+      const [ex, ey] = norm(line.endX, line.endY);
+      const relTime = (line.timestamp - firstTs) / 1000;
+      return {
+        type: line.actionType,
+        startPos: [sx, sy],
+        endPos: [ex, ey],
+        playerId: null,
+        startTime: Math.round(relTime * 100) / 100,
+        duration: 2
+      };
+    });
+
+    return { playName: 'Custom Play', duration: 5, players, actions };
+  }
+
+  // ── Send play data to Unity ──
+  function sendPlayToUnity() {
+    const json = JSON.stringify(buildPlayJSON());
+
+    if (unityInstance) {
+      // SendMessage(gameObjectName, methodName, parameter)
+      unityInstance.SendMessage('PlayReceiver', 'ReceivePlay', json);
+      console.log('[Unity Bridge] Sent play data:', json);
+    } else {
+      console.warn('[Unity Bridge] Unity not loaded yet');
+    }
+  }
+
+  // ── Simulate button ──
+  document.getElementById('btnSimulate').addEventListener('click', () => {
+    if (lines.length === 0) {
+      alert('Draw at least one action on the court first.');
+      return;
+    }
+    showView('unity');
+    // Small delay to let Unity finish loading if first time
+    const trySend = () => {
+      if (unityInstance) {
+        sendPlayToUnity();
+      } else {
+        setTimeout(trySend, 500);
+      }
+    };
+    setTimeout(trySend, 300);
+  });
+
+  /* ── Init canvas on load ── */
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(resizeCanvas, 100);
+  });
+</script>
+
+</body>
+</html>
